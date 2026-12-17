@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { ChatStatus } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { CopyButton } from '@/components/CopyButton';

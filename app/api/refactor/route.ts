@@ -1,6 +1,7 @@
-import { generateText, Output } from "ai";
-import { google } from "@ai-sdk/google";
-import { openai } from "@ai-sdk/openai";
+import { env } from "cloudflare:workers";
+import { APICallError, generateText, Output } from "ai";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createOpenAI } from "@ai-sdk/openai";
 import type { GoogleModelId } from "@ai-sdk/google/internal";
 import { z } from "zod";
 import { models, isValidModelId, getModelById } from "@/lib/models";
@@ -55,8 +56,24 @@ export async function POST(req: Request) {
     // Select the appropriate provider and model
     let modelInstance;
     if (modelConfig.provider === "google") {
+      const apiKey = env.GOOGLE_GENERATIVE_AI_API_KEY;
+      if (!apiKey) {
+        return Response.json(
+          { error: "Missing GOOGLE_GENERATIVE_AI_API_KEY" },
+          { status: 500 },
+        );
+      }
+      const google = createGoogleGenerativeAI({ apiKey });
       modelInstance = google(modelConfig.ModelId as GoogleModelId);
     } else if (modelConfig.provider === "openai") {
+      const apiKey = env.OPENAI_API_KEY;
+      if (!apiKey) {
+        return Response.json(
+          { error: "Missing OPENAI_API_KEY" },
+          { status: 500 },
+        );
+      }
+      const openai = createOpenAI({ apiKey });
       modelInstance = openai(modelConfig.ModelId);
     } else {
       return Response.json(
@@ -78,7 +95,27 @@ ${code}`,
 
     return Response.json(output);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return Response.json(
+        { error: "Invalid request", issues: error.issues },
+        { status: 400 },
+      );
+    }
+
     console.error("Refactoring error:", error);
+
+    if (APICallError.isInstance(error)) {
+      const status =
+        error.statusCode && error.statusCode >= 400 && error.statusCode < 600
+          ? error.statusCode
+          : 502;
+      const message =
+        status === 401 || status === 403
+          ? "AI provider authentication failed"
+          : "AI provider request failed";
+      return Response.json({ error: message }, { status });
+    }
+
     return Response.json(
       { error: "Failed to process refactoring request" },
       { status: 500 },

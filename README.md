@@ -1,10 +1,10 @@
 # AI Code Refactoring Tool
 
-An intelligent code refactoring tool powered by Gemini AI that helps developers improve code quality, readability, and maintainability using best practices.
+An intelligent code refactoring tool powered by Gemini and OpenAI models that helps developers improve code quality, readability, and maintainability using best practices.
 
 ## Features
 
-- 🤖 **AI-Powered Refactoring**: Leverages Gemini AI to analyze and refactor your code
+- 🤖 **AI-Powered Refactoring**: Analyzes your code and proposes a refactored version with explanations
 - 📋 **One-Click Copy**: Easily copy the refactored code to your clipboard
 - ⌨️ **Keyboard Shortcuts**: Quick refactoring with Cmd/Ctrl+Enter
 - 🎨 **Clean Interface**: Minimal, distraction-free UI with dark mode support
@@ -13,9 +13,9 @@ An intelligent code refactoring tool powered by Gemini AI that helps developers 
 
 ### Prerequisites
 
-- Node.js 18+ installed
+- Node.js 22+ installed
 - pnpm package manager
-- Gemini AI API key
+- Google Gemini and/or OpenAI API key
 
 ### Installation
 
@@ -27,25 +27,26 @@ cd refactoring
 
 2. Install dependencies:
 ```bash
-pnpm i
+pnpm install
 ```
 
-3. Set up environment variables:
+3. Set up local Worker secrets:
 ```bash
-cp .env.example .env.local
+cp .dev.vars.example .dev.vars
 ```
 
-Add your Gemini AI API key to `.env.local`:
+Add your keys to `.dev.vars`:
 ```
 GOOGLE_GENERATIVE_AI_API_KEY=your_api_key_here
+OPENAI_API_KEY=your_openai_key_here
 ```
 
 4. Run the development server:
 ```bash
-pnpm dev
+pnpm dev:vinext
 ```
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser
+5. Open [http://localhost:3001](http://localhost:3001) in your browser
 
 ## Usage
 
@@ -56,22 +57,28 @@ pnpm dev
 
 ## Tech Stack
 
-- **Framework**: [Next.js 15](https://nextjs.org) with App Router
-- **AI SDK**: [@ai-sdk/react](https://sdk.vercel.ai) for AI responses
+- **Framework**: [vinext](https://github.com/cloudflare/vinext) on [Vite](https://vite.dev) (Next.js-compatible App Router, runs on Cloudflare Workers)
+- **AI SDK**: [AI SDK](https://ai-sdk.dev) with `@ai-sdk/google` and `@ai-sdk/openai`
 - **Styling**: [Tailwind CSS](https://tailwindcss.com)
-- **AI Model**: Google Gemini AI
 - **Language**: TypeScript
+- **Hosting**: Cloudflare Workers at https://r.nandan.fyi
 
-## Development
+## Scripts
 
-This project uses:
-- [Next.js App Router](https://nextjs.org/docs/app) for rendering and routing
-- [AI SDK](https://sdk.vercel.ai/docs) for streaming chat responses
-- [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to optimize and load [Geist](https://vercel.com/font) fonts
-- [Tailwind CSS](https://tailwindcss.com/docs) for styling
+```bash
+pnpm dev:vinext    # Local Worker dev server (port 3001)
+pnpm build:vinext  # Build the Worker
+pnpm start:vinext  # Preview the built Worker locally
+pnpm typecheck     # Generate binding/route types and run tsc
+pnpm lint          # ESLint
+```
 
-## Learn More
+## Deploy
 
-- [Next.js Documentation](https://nextjs.org/docs)
-- [AI SDK Documentation](https://sdk.vercel.ai/docs)
-- [Gemini AI Documentation](https://ai.google.dev/docs)
+Secrets `GOOGLE_GENERATIVE_AI_API_KEY` and `OPENAI_API_KEY` must be set on the Worker (see
+`cloudflare.config.ts`; they are declared with `bindings.secret()`).
+
+```bash
+pnpm exec cf auth login
+pnpm exec cf deploy
+```

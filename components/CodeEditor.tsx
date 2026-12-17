@@ -2,7 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import { SAMPLE_BAD_CODE } from '@/lib/constants';
-import Editor from 'react-simple-code-editor';
+import EditorModule from 'react-simple-code-editor';
 import hljs from 'highlight.js';
 import 'highlight.js/styles/github-dark.css';
 
@@ -13,6 +13,12 @@ interface CodeEditorProps {
   onSubmit: () => void | Promise<void>;
   disabled: boolean;
 }
+
+// react-simple-code-editor is CJS compiled with `exports.default`; under Node ESM
+// (Worker SSR) the default import is the module object rather than the component.
+const Editor =
+  (EditorModule as unknown as { default?: typeof EditorModule }).default ??
+  EditorModule;
 
 const LABEL_CLASS = cn(
   'text-sm font-medium',
