@@ -95,6 +95,13 @@ ${code}`,
 
     return Response.json(output);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return Response.json(
+        { error: "Invalid request", issues: error.issues },
+        { status: 400 },
+      );
+    }
+
     console.error("Refactoring error:", error);
 
     if (APICallError.isInstance(error)) {
