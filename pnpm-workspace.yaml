@@ -1,3 +1,6 @@
+packages:
+  - .
+
 allowBuilds:
   sharp: false
   unrs-resolver: false
@@ -17,3 +20,5 @@ minimumReleaseAgeExclude:
   - next@16.4.4
 overrides:
   minimatch: ">=11.0.1"
+  # Remove once vinext/@vercel/og/satori ships a patched fflate
+  fflate: ">=0.7.5 <0.8.0"
