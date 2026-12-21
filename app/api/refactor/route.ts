@@ -10,8 +10,12 @@ import { system_prompt } from "@/lib/prompt";
 
 const modelIds = models.map((m) => m.id);
 
+// Every call is billed by the provider and the route is public: bound input and output.
+const MAX_CODE_CHARS = 20_000;
+const MAX_OUTPUT_TOKENS = 8_000;
+
 const requestSchema = z.object({
-  code: z.string(),
+  code: z.string().max(MAX_CODE_CHARS),
   model: z.enum(modelIds).optional().default(DEFAULT_MODEL_ID),
 });
 
@@ -39,6 +43,16 @@ export type CodeSmell = z.infer<typeof codeSmellSchema>;
 export type RefactoringOutput = z.infer<typeof refactoringOutputSchema>;
 
 export async function POST(req: Request) {
+  const { success } = await env.REFACTOR_RATE_LIMIT.limit({
+    key: req.headers.get("cf-connecting-ip") ?? "unknown",
+  });
+  if (!success) {
+    return Response.json(
+      { error: "Too many requests. Try again in a minute." },
+      { status: 429, headers: { "retry-after": "60" } },
+    );
+  }
+
   try {
     const body = await req.json();
     const { code, model: modelId } = requestSchema.parse(body);
@@ -84,6 +98,7 @@ export async function POST(req: Request) {
 
     const { output } = await generateText({
       model: modelInstance,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
       system: system_prompt,
       output: Output.object({
         schema: refactoringOutputSchema,

@@ -14,6 +14,11 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      // /api/refactor bills OpenAI and Google per call and needs no sign-in: cap it per client.
+      REFACTOR_RATE_LIMIT: bindings.rateLimit({
+        namespace: "1003",
+        simple: { limit: 5, period: 60 },
+      }),
       OPENAI_API_KEY: bindings.secret(),
       GOOGLE_GENERATIVE_AI_API_KEY: bindings.secret(),
     },
